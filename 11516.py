@@ -107,6 +107,36 @@ def tokenize(code: str):
 
     return tokens
 
+def parse(tokens:list[Token]):
+    tks: tuple[Token] = tuple(tokens)
+    ast = []
+    i = 0
+    now = tks[i]
+
+    def next_tk():
+        global i, now
+        i += 1
+        now = tks[i]
+
+    while True:
+        if now.name == tk.LITER:
+            match now.value:
+                case "set":
+                    ast.append({"type": "setval", "name": "", "value": None})
+                    next_tk()
+                    ast[-1]["name"] = now.value
+                    next_tk();next_tk()
+                    ast[-1]["value"]=now.value
+                case "print":
+                    ast.append({"type": "print", "value": None})
+                    next_tk()
+                    ast[-1]["value"]=now.value
+                case "while":
+                    
+
+        i += 1
+
+
 print(tokenize("""set n = 22
 set s = 1
 while n > 1
