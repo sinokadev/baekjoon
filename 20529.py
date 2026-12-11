@@ -13,7 +13,7 @@ for _ in range(int(input())):
 
     allmbti = [i for i in mbtis if i in lis]
     lenof = len(allmbti)
-    print(allmbti)
+    #print(allmbti)
     if lenof == 1:
         print(0)
     else:
@@ -25,6 +25,6 @@ for _ in range(int(input())):
                         continue
                     aaa = getdif(allmbti[i], allmbti[j])+getdif(allmbti[j], allmbti[k])+getdif(allmbti[i], allmbti[k])
                     reslis.append(aaa)
-                    print(aaa, allmbti[i], allmbti[j], allmbti[k],i,j,k)
-        print(reslis)
+                    #print(aaa, allmbti[i], allmbti[j], allmbti[k],i,j,k)
+        #print(reslis)
         print(min(reslis))
