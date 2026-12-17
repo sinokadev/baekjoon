@@ -104,43 +104,211 @@ def tokenize(code: str):
 
         tokens.append(token)
         pointer += 1
-        print(pointer)
+        #print(pointer)
 
     tokens.append(Token(tk.EOF))
 
     return tokens
 
-def parse_exp(tokens, pc) -> list[int, int]: # new pc, result 재귀하강파싱쓰기
-    pass
+keyword = ("set", "if", "else", "end", "while", "print")
 
 def runcode(code: str):
     tokens: list[Token] = tokenize(code)
 
     varmap = {}
 
-    pc = 0
-    while True:
-        if tokens[pc].name == tk.LITER:
-            if tokens[pc].value == "set":
+    def parse_etc(_tokens: list[Token], pc) -> tuple[int, int]:
+        if _tokens[pc].name == tk.MINUS:
+            pc, var = parse_etc(_tokens, pc+1)
+            return (pc, -var)
+        elif _tokens[pc].name == tk.NOT:
+            pc, var = parse_etc(_tokens, pc+1)
+            return (pc, 1 if var == 0 else 0)
+        else:
+            return parse_primary(_tokens, pc)
+
+    def parse_mul(_tokens: list[Token], pc) -> tuple[int, int]:
+        pc, left = parse_etc(_tokens, pc)
+        while True:
+            if _tokens[pc].name == tk.MULTIPL:
                 pc += 1
-                varmap[tokens[pc].value] = tokens[pc+2].value
-                pc += 2
-
-            elif tokens[pc].value == "if":
-                pc, expres = parse_exp()
+                pc, right = parse_etc(_tokens, pc)
+                left = left * right
+            elif _tokens[pc].name == tk.DIVIS:
+                pc += 1
+                pc, right = parse_etc(_tokens, pc)
+                left = int(left / right)
+            elif _tokens[pc].name == tk.MOD:
+                pc += 1
+                pc, right = parse_etc(_tokens, pc)
+                left = left = left - int(left / right) * right
+            else:
+                break
         
+        return (pc, left)
+
+    def parse_plus(_tokens: list[Token], pc) -> tuple[int, int]:
+        pc, left = parse_mul(_tokens, pc)
+        while True:
+            if _tokens[pc].name == tk.PLUS:
+                pc += 1
+                pc, right = parse_mul(_tokens, pc)
+                left = left + right
+            elif _tokens[pc].name == tk.MINUS:
+                pc += 1
+                pc, right = parse_mul(_tokens, pc)
+                left = left - right
+            else:
+                break
+        
+        return (pc, left)
+
+    def parse_than(_tokens: list[Token], pc) -> tuple[int, int]:
+        pc, left = parse_plus(_tokens, pc)
+        while True:
+            if _tokens[pc].name == tk.THAN_BIG:
+                pc += 1
+                pc, right = parse_plus(_tokens, pc)
+                left = 1 if left > right else 0
+
+            elif _tokens[pc].name == tk.THAN_SML:
+                pc += 1
+                pc, right = parse_plus(_tokens, pc)
+                left = 1 if left < right else 0
+
+            elif _tokens[pc].name == tk.TN_BIG_SME:
+                pc += 1
+                pc, right = parse_plus(_tokens, pc)
+                left = 1 if left >= right else 0
+
+            elif _tokens[pc].name == tk.TN_SML_SME:
+                pc += 1
+                pc, right = parse_plus(_tokens, pc)
+                left = 1 if left <= right else 0
+
+            else:
+                break
+        
+        return (pc, left)
+    
+    def parse_eq(_tokens: list[Token], pc) -> tuple[int, int]:
+        pc, left = parse_than(_tokens, pc)
+        while True:
+            if _tokens[pc].name == tk.SMESME:
+                pc += 1
+                pc, right = parse_than(_tokens, pc)
+                left = 1 if left == right else 0
+
+            elif _tokens[pc].name == tk.NOT_SME:
+                pc += 1
+                pc, right = parse_than(_tokens, pc)
+                left = 1 if left != right else 0
+
+            else:
+                break
+        
+        return (pc, left)
+
+    def parse_and(_tokens: list[Token], pc) -> tuple[int, int]:
+        pc, left = parse_eq(_tokens, pc)
+        while True:
+            if _tokens[pc].name == tk.AND:
+                pc += 1
+                pc, right = parse_eq(_tokens, pc)
+                left = 1 if left != 0 and right != 0 else 0
+            else:
+                break
+        return (pc, left)
+
+    def parse_or(_tokens: list[Token], pc) -> tuple[int, int]:
+        pc, left = parse_and(_tokens, pc)
+        while True:
+            if _tokens[pc].name == tk.PIPE:
+                pc += 1
+                pc, right = parse_and(_tokens, pc)
+                left = 1 if left != 0 or right != 0 else 0
+            else:
+                break
+        return (pc, left)
+
+    def parse_primary(_tokens: list[Token], pc) -> tuple[int, int]:
+        if _tokens[pc].value not in keyword:
+            if _tokens[pc].name == tk.LITER:
+                return (pc+1, varmap[_tokens[pc].value])
+            elif _tokens[pc].name == tk.OPEN:
+                pc, res = parse_or(_tokens, pc+1)
+                return (pc+1, res)
+            else:
+                return (pc+1, _tokens[pc].value)
+            
+        return (pc, None)
+
+    def parse_exp(_tokens: list[Token], pc) -> tuple[int, int]: # new pc, result 재귀하강파싱쓰기
+        return parse_or(_tokens, pc)
+
+    def skip_block(_tokens, pc) -> int:
+        depth = 0
+        while True:
+            if _tokens[pc].name == tk.LITER and (_tokens[pc].value == "if" or _tokens[pc].value == "while"):
+                depth += 1
+            if _tokens[pc].name == tk.LITER and (_tokens[pc].value == "end"):
+                pc += 1
+                if depth == 0:
+                    return (pc+1)
+                else:
+                    depth -= 1
+            if _tokens[pc].name == tk.LITER and (_tokens[pc].value == "else"):
+                if depth == 0:
+                    return pc
+            pc += 1
+
+    def execute_block(_tokens, pc) -> int: # new pc
+        while pc < len(_tokens):
+            if _tokens[pc].name == tk.LITER and (_tokens[pc].value == "end"):
+                pc += 2
+                break
+            if _tokens[pc].name == tk.LITER and (_tokens[pc].value == "else"):
+                break
+            if _tokens[pc].name == tk.LITER:
+                if _tokens[pc].value == "set":
+                    pc += 1
+                    var_name = _tokens[pc].value
+                    pc, res = parse_exp(_tokens, pc+2)
+                    varmap[var_name] = res
+                elif _tokens[pc].value == "if":
+                    pc += 1
+
+                    pc, res = parse_exp(_tokens, pc)
+
+                    if res == 0:
+                        pc = skip_block(_tokens, pc)
+                    else:
+                        pc = execute_block(_tokens, pc)
+                    if pc < len(_tokens) and _tokens[pc].value == "else":
+                        if res != 0:
+                            pc = skip_block(_tokens, pc)
+                        else:
+                            pc = execute_block(_tokens, pc+1)
+                elif _tokens[pc].value == "print":
+                    pc += 1
+                    pc, res = parse_exp(_tokens, pc)
+                    print(res)
+                    
+        return pc
 
 
-print(tokenize("""set n = 22
-set s = 1
-while n > 1
-    if n % 2 == 0
-        set n = n / 2
+    return execute_block(tokens, 0)
+runcode("""set a = 10
+set b = 20
+if a > b
+    print 1
+else
+    set c = (a + b) * 2
+    if c == 60
+        print c
     else
-        set n = 3 * n + 1
+        print 0
     end if
-    set s = s + 1
-end while
-print s"""))
+end if""")
 
 ######
