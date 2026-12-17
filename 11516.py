@@ -20,6 +20,7 @@ class tk(Enum):
     PLUS = auto()
     LITER = auto()
     NUMBER = auto()
+    EOF = auto()
 
 class Token:
     def __init__(self, name="", value=""):
@@ -105,36 +106,29 @@ def tokenize(code: str):
         pointer += 1
         print(pointer)
 
+    tokens.append(Token(tk.EOF))
+
     return tokens
 
-def parse(tokens:list[Token]):
-    tks: tuple[Token] = tuple(tokens)
-    ast = []
-    i = 0
-    now = tks[i]
+def parse_exp(tokens, pc) -> list[int, int]: # new pc, result
+    pass
 
-    def next_tk():
-        global i, now
-        i += 1
-        now = tks[i]
+def runcode(code: str):
+    tokens: list[Token] = tokenize(code)
 
+    varmap = {}
+
+    pc = 0
     while True:
-        if now.name == tk.LITER:
-            match now.value:
-                case "set":
-                    ast.append({"type": "setval", "name": "", "value": None})
-                    next_tk()
-                    ast[-1]["name"] = now.value
-                    next_tk();next_tk()
-                    ast[-1]["value"]=now.value
-                case "print":
-                    ast.append({"type": "print", "value": None})
-                    next_tk()
-                    ast[-1]["value"]=now.value
-                case "while":
-                    
+        if tokens[pc].name == tk.LITER:
+            if tokens[pc].value == "set":
+                pc += 1
+                varmap[tokens[pc].value] = tokens[pc+2].value
+                pc += 2
 
-        i += 1
+            elif tokens[pc].value == "if":
+                pc, expres = parse_exp()
+        
 
 
 print(tokenize("""set n = 22
