@@ -141,7 +141,7 @@ def runcode(code: str):
             elif _tokens[pc].name == tk.MOD:
                 pc += 1
                 pc, right = parse_etc(_tokens, pc)
-                left = left = left - int(left / right) * right
+                left = left - int(left / right) * right
             else:
                 break
         
@@ -234,7 +234,7 @@ def runcode(code: str):
     def parse_primary(_tokens: list[Token], pc) -> tuple[int, int]:
         if _tokens[pc].value not in keyword:
             if _tokens[pc].name == tk.LITER:
-                return (pc+1, varmap[_tokens[pc].value])
+                return (pc+1, varmap.get(_tokens[pc].value, 0))
             elif _tokens[pc].name == tk.OPEN:
                 pc, res = parse_or(_tokens, pc+1)
                 return (pc+1, res)
@@ -264,6 +264,7 @@ def runcode(code: str):
 
     def execute_block(_tokens, pc) -> int: # new pc
         while pc < len(_tokens):
+            if _tokens[pc].name == tk.EOF: break
             if _tokens[pc].name == tk.LITER and (_tokens[pc].value == "end"):
                 pc += 2
                 break
@@ -286,29 +287,34 @@ def runcode(code: str):
                         pc = execute_block(_tokens, pc)
                     if pc < len(_tokens) and _tokens[pc].value == "else":
                         if res != 0:
-                            pc = skip_block(_tokens, pc)
+                            pc = skip_block(_tokens, pc+1)
                         else:
                             pc = execute_block(_tokens, pc+1)
                 elif _tokens[pc].value == "print":
                     pc += 1
                     pc, res = parse_exp(_tokens, pc)
                     print(res)
+                elif _tokens[pc].value == "while":
+                    exp_pc = pc + 1
+                    pc += 1
+
+                    while True:
+                        body_pc, res = parse_exp(_tokens, exp_pc)
+                        if res == 0:
+                            pc = skip_block(_tokens, body_pc)
+                            break
+                        if res != 0:
+                            _ = execute_block(_tokens, body_pc)
                     
         return pc
 
 
     return execute_block(tokens, 0)
-runcode("""set a = 10
-set b = 20
-if a > b
-    print 1
-else
-    set c = (a + b) * 2
-    if c == 60
-        print c
-    else
-        print 0
-    end if
-end if""")
 
-######
+while (inp := int(input())) != 0:
+    inpcode = ""
+
+    for i in range(inp):
+        inpcode += input()+"\n"
+
+    runcode(inpcode)
