@@ -110,7 +110,7 @@ def tokenize(code: str):
 
     return tokens
 
-def parse_exp(tokens, pc) -> list[int, int]: # new pc, result
+def parse_exp(tokens, pc) -> list[int, int]: # new pc, result 재귀하강파싱쓰기
     pass
 
 def runcode(code: str):
