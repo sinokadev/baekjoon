@@ -1,5 +1,7 @@
 import sys
 input = sys.stdin.readline
+def print(a):
+    sys.stdout.write(str(a)+"\n")
 
 n = int(input())
 
@@ -25,18 +27,16 @@ for i in range(n):
 
 maxmap = max(mapmap.values())
 
-setset = set()
+mins = []
 
-for i in range(n):
-    if mapmap[c[i]] == maxmap:
-        setset.add(c[i])
+for key,vel in mapmap.items():
+    if maxmap == vel:
+        mins.append(key)
 
-setset = sorted(setset)
+res = mins[0]
 
-res = setset[0]
-
-if len(setset) != 1:
-    res = setset[1]
+if len(mins) != 1:
+    res = mins[1]
 
 #print(sum(c)/n+0.5)
 
@@ -44,4 +44,4 @@ if len(setset) != 1:
 print(rounded(sum(c)/n))
 print(c[(n-1)//2])
 print(res)
-print(max(c)-min(c))
+print(c[-1]-c[0])
